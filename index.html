@@ -1,15 +1,8 @@
 <script>
 (() => {
   const PREMIUM_PRICE = 6.99;
-  let isPremium = false;
-  let currentBook = null;
-  let currentStep = 1;
-  let selectedStars = 0;
-  let selectedCommentStars = 0;
-  let currentTab = 'playlist';
-  let currentPage = 'home';
 
-  const CATALOG = [
+  const BOOKS = [
     {
       id: 1,
       title: "Fourth Wing",
@@ -34,13 +27,8 @@
         "https://images.unsplash.com/photo-1518709268805-4e9042af2176?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1500673922987-e212871fec22?auto=format&fit=crop&w=800&q=80"
       ],
-      theories: [
-        "The dragon bonds may reveal hidden political loyalties.",
-        "Xaden's connection to Violet may be deeper than either realizes."
-      ],
       comments: [
-        { user: "VioletRider", avatar: "V", stars: 5, date: "2 weeks ago", text: "An absolute obsession from page one." },
-        { user: "DragonScribe", avatar: "D", stars: 4, date: "1 month ago", text: "The world-building is addictive and the ending is huge." }
+        { user: "VioletRider", avatar: "V", stars: 5, date: "2 weeks ago", text: "An absolute obsession from page one." }
       ]
     },
     {
@@ -66,10 +54,6 @@
         "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1511763883448-8c1a9f7d6c9f?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1503792501406-2c40da09e1e2?auto=format&fit=crop&w=800&q=80"
-      ],
-      theories: [
-        "The courts hide a larger ancient bargain.",
-        "Some characters are tied to the mountain in ways the narrative only hints at."
       ],
       comments: [
         { user: "FeyreDarling", avatar: "F", stars: 5, date: "3 days ago", text: "Still one of the most iconic romantasy reads." }
@@ -99,10 +83,6 @@
         "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1515825838451-94d7c5a2fdb9?auto=format&fit=crop&w=800&q=80"
       ],
-      theories: [
-        "The competition is really a test of inherited magic.",
-        "The circus may be sentient or at least deeply bound to its creators."
-      ],
       comments: [
         { user: "CeliaInk", avatar: "C", stars: 5, date: "5 days ago", text: "Pure atmosphere. Feels like a dream you can read." }
       ]
@@ -130,9 +110,6 @@
         "https://images.unsplash.com/photo-1522120692534-0f7d6c7b8bfb?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1487412947147-5cebf100ffc2?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80"
-      ],
-      theories: [
-        "The title reflects more than competition; it reflects social pressure and self-definition."
       ],
       comments: [
         { user: "MinaReads", avatar: "M", stars: 4, date: "1 week ago", text: "Beautifully grounded and heartfelt." }
@@ -162,9 +139,6 @@
         "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=800&q=80"
       ],
-      theories: [
-        "The lost magic may be tied to forgotten history rather than only bloodline."
-      ],
       comments: [
         { user: "OrishaStar", avatar: "O", stars: 5, date: "4 days ago", text: "Epic and emotional with gorgeous imagery." }
       ]
@@ -192,9 +166,6 @@
         "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1493246507139-91e8fad9978e?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=800&q=80"
-      ],
-      theories: [
-        "The family's choices echo through generations more than chance does."
       ],
       comments: [
         { user: "HistoryReader", avatar: "H", stars: 5, date: "2 weeks ago", text: "Deeply moving and beautifully written." }
@@ -224,10 +195,6 @@
         "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80",
         "https://images.unsplash.com/photo-1446776877081-d282a0f896e2?auto=format&fit=crop&w=800&q=80"
       ],
-      theories: [
-        "The mystery grows because humanity is not the center of the story.",
-        "The title hints at instability as much as science."
-      ],
       comments: [
         { user: "CosmicMind", avatar: "C", stars: 4, date: "1 month ago", text: "Big ideas, sharp tension, and unforgettable scale." }
       ]
@@ -235,63 +202,277 @@
   ];
 
   const state = {
-    prefs: {
-      favBooks: "",
-      favAuthors: "",
-      favSeries: "",
-      genres: ["Fantasy", "Romantasy"],
-      themes: ["enemies-to-lovers", "found-family"],
-      romance: 60,
-      pageCount: 450,
-      mood: "escapism"
-    }
+    currentBook: null,
+    currentStep: 1,
+    currentTab: "playlist",
+    isPremium: false,
+    commentStars: 0
   };
 
-  const byId = (id) => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
+  const safe = (v) => String(v ?? "").replace(/[&<>'"]/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;","\"":"&quot;" }[s]));
 
   function toast(msg) {
-    const el = byId("toast");
+    const el = $("toast");
     if (!el) return;
     el.textContent = msg;
     el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 2200);
+    setTimeout(() => el.classList.remove("show"), 1800);
   }
 
   function showPage(page) {
-    currentPage = page;
     document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-    const el = byId(page);
+    const el = $(page);
     if (el) el.classList.add("active");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function scrollToSection(id) {
-    const el = byId(id);
+    const el = $(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function buildHome() {
+    const trending = $("trendingGrid");
+    if (trending) {
+      trending.innerHTML = BOOKS.slice(0, 8).map(book => `
+        <div class="book-card" onclick="openBook(${book.id})">
+          <div class="book-cover">
+            <img class="book-cover-img" src="${safe(book.cover)}" alt="${safe(book.title)}">
+            <div class="book-cover-overlay"><div class="cover-view-btn">View Book</div></div>
+          </div>
+          <div class="book-info">
+            <div class="book-title-sm">${safe(book.title)}</div>
+            <div class="book-author-sm">${safe(book.author)}</div>
+            <div class="book-rating-sm"><span class="star-sm">★</span><span class="rating-val">${book.rating}</span></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    const marquee = $("marqueeTrack");
+    if (marquee) marquee.innerHTML = BOOKS.map(b => `<div class="marquee-item">${safe(b.title)} by ${safe(b.author)}</div>`).join("");
+
+    const genreGrid = $("genreGrid");
+    if (genreGrid) {
+      const genres = ["Fantasy", "Romantasy", "Sci-Fi", "Mystery", "YA", "Historical Fiction", "Gothic", "Literary Fiction"];
+      genreGrid.innerHTML = genres.map(g => `
+        <div class="genre-pill" onclick="scrollToSection('quiz')">
+          <div class="genre-name">${safe(g)}</div>
+        </div>
+      `).join("");
+    }
+  }
+
+  function readPrefs() {
+    return {
+      favBooks: $("favBooks")?.value || "",
+      favAuthors: $("favAuthors")?.value || "",
+      favSeries: $("favSeries")?.value || "",
+      genres: [...document.querySelectorAll("#genreTags .selected")].map(x => x.dataset.val),
+      themes: [...document.querySelectorAll("#themeTags .selected")].map(x => x.dataset.val),
+      romance: Number($("romanceSlider")?.value || 60),
+      pageCount: Number($("pageSlider")?.value || 450),
+      mood: [...document.querySelectorAll("#step4 .selected")].map(x => x.dataset.val)[0] || "escapism",
+      disliked: $("disliked")?.value || ""
+    };
+  }
+
+  function scoreBook(book, prefs) {
+    let score = 0;
+    if ((book.genres || []).some(g => prefs.genres.includes(g))) score += 35;
+    if ((book.themes || []).some(t => prefs.themes.includes(t))) score += 25;
+    if (prefs.favAuthors && book.author.toLowerCase().includes(prefs.favAuthors.toLowerCase())) score += 12;
+    if (prefs.favBooks && book.title.toLowerCase().includes(prefs.favBooks.toLowerCase())) score += 12;
+    if ((book.mood || []).includes(prefs.mood)) score += 15;
+    score += Math.max(0, 18 - Math.abs((book.pages || 400) - prefs.pageCount) / 40);
+    if (prefs.romance >= 50 && (book.genres || []).some(g => ["Romantasy", "Romance", "Dark Romance"].includes(g))) score += 10;
+    if (prefs.romance < 50 && !(book.genres || []).some(g => ["Romance", "Romantasy", "Dark Romance"].includes(g))) score += 6;
+    if (prefs.disliked && book.synopsis.toLowerCase().includes(prefs.disliked.toLowerCase())) score -= 12;
+    return score;
+  }
+
+  function buildReason(book, prefs) {
+    const parts = [];
+    const g = (book.genres || []).find(x => prefs.genres.includes(x));
+    const t = (book.themes || []).find(x => prefs.themes.includes(x));
+    if (g) parts.push(`matches your ${g} taste`);
+    if (t) parts.push(`leans into ${t.replace(/-/g, " ")}`);
+    if ((book.mood || []).includes(prefs.mood)) parts.push(`fits your ${prefs.mood} mood`);
+    return parts.slice(0, 2).join(" and ") || "strong overall fit";
+  }
+
+  function buildRecommendations() {
+    const grid = $("recsGrid");
+    if (!grid) return;
+    const prefs = readPrefs();
+    const recs = [...BOOKS].map(book => ({ ...book, score: scoreBook(book, prefs) })).sort((a, b) => b.score - a.score).slice(0, 40);
+    grid.innerHTML = recs.map(book => `
+      <div class="rec-card" onclick="openBook(${book.id})">
+        <div class="rec-match">${Math.round(book.score)}% match</div>
+        <img class="rec-cover" src="${safe(book.cover)}" alt="${safe(book.title)}">
+        <div class="rec-info">
+          <div class="book-title-sm">${safe(book.title)}</div>
+          <div class="book-author-sm">${safe(book.author)}</div>
+          <div class="rec-why">${safe(buildReason(book, prefs))}</div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function updateStepUI() {
+    document.querySelectorAll(".form-step").forEach((el, idx) => el.classList.toggle("active", idx + 1 === state.currentStep));
+    const prev = $("prevBtn"); if (prev) prev.style.display = state.currentStep === 1 ? "none" : "inline-block";
+    const next = $("nextBtn"); if (next) next.textContent = state.currentStep === 4 ? "Get Recommendations" : "Continue";
+    const pf = $("progressFill"); if (pf) pf.style.width = `${state.currentStep * 25}%`;
+    const ind = $("stepIndicator");
+    if (ind) ind.innerHTML = [1,2,3,4].map(n => `<span class="step-dot ${n === state.currentStep ? "active" : n < state.currentStep ? "done" : ""}"></span>`).join("");
+  }
+
+  function changeStep(dir) {
+    state.currentStep = Math.max(1, Math.min(4, state.currentStep + dir));
+    updateStepUI();
+    if (state.currentStep === 4 && dir > 0) {
+      buildRecommendations();
+      showPage("recommendations");
+    }
+  }
+
+  function openBook(id) {
+    state.currentBook = BOOKS.find(b => b.id === id) || null;
+    state.currentTab = "playlist";
+    if (!state.currentBook) return;
+    renderDetail();
+    const d = $("book-detail");
+    if (d) d.classList.add("active");
+  }
+
+  function renderDetail() {
+    const b = state.currentBook;
+    if (!b) return;
+
+    const setText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
+    const setHtml = (id, val) => { const el = $(id); if (el) el.innerHTML = val; };
+    const setSrc = (id, val) => { const el = $(id); if (el) el.src = val; };
+
+    setSrc("detailCoverImg", b.cover);
+    setText("detailTitle", b.title);
+    setText("detailAuthor", b.author);
+    setText("detailSynopsis", b.synopsis);
+    setText("detailRating", b.rating);
+    setText("detailPages", b.pages);
+    setText("detailYear", b.year);
+
+    setHtml("bookTags", [b.region, b.language, ...(b.genres || [])].map(t => `<span class="book-tag">${safe(t)}</span>`).join(""));
+
+    setHtml("playlistContainer", `
+      <div class="playlist">
+        <div class="playlist-header" style="display:flex;gap:14px;align-items:center;">
+          <img src="${safe(b.playlist.image)}" alt="${safe(b.playlist.name)}" style="width:84px;height:84px;object-fit:cover;border-radius:10px;">
+          <div>
+            <div class="playlist-name">${safe(b.playlist.name)}</div>
+            <div style="opacity:.7;margin-top:4px;">Spotify playlist inspired by the book</div>
+            <a href="${safe(b.playlist.url)}" target="_blank" style="display:inline-block;margin-top:10px;color:var(--flame);">Open in Spotify</a>
+          </div>
+        </div>
+      </div>
+    `);
+
+    setHtml("fanartGrid", (b.fanart || []).map((src, i) => `
+      <div class="fanart-item" onclick="openLightbox('${safe(src)}')">
+        <img src="${safe(src)}" alt="Fanart ${i + 1}">
+        <div class="fanart-overlay"><div class="fanart-credit">Community fanart</div></div>
+      </div>
+    `).join(""));
+
+    setHtml("commentList", (b.comments || []).map(c => `
+      <div class="comment">
+        <div class="comment-header">
+          <div class="comment-avatar">${safe(c.avatar)}</div>
+          <div>
+            <div class="comment-user">${safe(c.user)}</div>
+            <div class="comment-date">${safe(c.date)}</div>
+          </div>
+        </div>
+        <div class="comment-stars">${"★".repeat(c.stars)}${"☆".repeat(5 - c.stars)}</div>
+        <div class="comment-body">${safe(c.text)}</div>
+      </div>
+    `).join(""));
+
+    if (!state.isPremium) {
+      const fanartTab = $("tab-fanart");
+      if (fanartTab && !fanartTab.querySelector("[data-premium-banner]")) {
+        fanartTab.insertAdjacentHTML("afterbegin", `
+          <div data-premium-banner style="margin-bottom:20px;padding:18px;border:1px solid rgba(203,190,232,0.12);background:rgba(37,30,53,0.35);">
+            <div style="font-family:Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;color:var(--ember);">Premium</div>
+            <p style="margin:0 0 12px 0;">Unlock fanart, fan theories, weekly recommendation emails, and newsletters for $${PREMIUM_PRICE}/month.</p>
+            <button class="btn-primary" onclick="openPremium()">Go Premium</button>
+          </div>
+        `);
+      }
+    }
+  }
+
+  function switchTab(tab) {
+    state.currentTab = tab;
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.textContent.trim().toLowerCase() === tab));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    const el = $(`tab-${tab}`);
+    if (el) el.classList.add("active");
+  }
+
   function openPremium() {
-    isPremium = true;
-    toast(`Premium unlocked for $${PREMIUM_PRICE}/month`);
+    state.isPremium = true;
+    toast(`Premium activated for $${PREMIUM_PRICE}/month`);
     renderDetail();
   }
 
+  function openLightbox(src) {
+    const img = $("lightboxImg");
+    const lb = $("lightbox");
+    if (img) img.src = src;
+    if (lb) lb.classList.add("open");
+  }
+
+  function closeLightbox() {
+    $("lightbox")?.classList.remove("open");
+  }
+
+  function closeBookDetail() {
+    $("book-detail")?.classList.remove("active");
+  }
+
+  function submitComment() {
+    const input = $("commentInput");
+    if (!input || !state.currentBook || !input.value.trim()) return;
+    state.currentBook.comments.unshift({
+      user: "You",
+      avatar: "Y",
+      stars: state.commentStars || 5,
+      date: "Just now",
+      text: input.value.trim()
+    });
+    input.value = "";
+    state.commentStars = 0;
+    renderDetail();
+    toast("Reflection posted");
+  }
+
   function toggleChat() {
-    byId("chatWindow")?.classList.toggle("open");
+    $("chatWindow")?.classList.toggle("open");
   }
 
   function sendChat() {
-    const input = byId("chatInput");
-    if (!input || !input.value.trim()) return;
-    const msg = input.value.trim();
-    const container = byId("chatMessages");
-    container.insertAdjacentHTML("beforeend", `<div class="chat-msg user">${escapeHtml(msg)}</div>`);
+    const input = $("chatInput");
+    const msgs = $("chatMessages");
+    if (!input || !msgs || !input.value.trim()) return;
+    msgs.insertAdjacentHTML("beforeend", `<div class="chat-msg user">${safe(input.value.trim())}</div>`);
     input.value = "";
-    container.scrollTop = container.scrollHeight;
+    msgs.scrollTop = msgs.scrollHeight;
     setTimeout(() => {
-      container.insertAdjacentHTML("beforeend", `<div class="chat-msg ai">I’ll look for books with that mood, theme, and pace.</div>`);
-      container.scrollTop = container.scrollHeight;
-    }, 500);
+      msgs.insertAdjacentHTML("beforeend", `<div class="chat-msg ai">I can tailor recommendations by genre, mood, pace, and themes.</div>`);
+      msgs.scrollTop = msgs.scrollHeight;
+    }, 300);
   }
 
   function chatKeydown(e) {
@@ -301,309 +482,96 @@
     }
   }
 
-  function changeStep(dir) {
-    currentStep = Math.max(1, Math.min(4, currentStep + dir));
-    document.querySelectorAll(".form-step").forEach((el, idx) => {
-      el.classList.toggle("active", idx + 1 === currentStep);
+  function initEvents() {
+    document.querySelectorAll(".nav-link").forEach(el => {
+      const txt = el.textContent.trim().toLowerCase();
+      if (txt.includes("discover")) el.onclick = () => scrollToSection("trendingSection");
+      if (txt.includes("find my books")) el.onclick = () => scrollToSection("quiz");
+      if (txt.includes("library")) el.onclick = () => scrollToSection("genreSection");
+      if (txt.includes("community")) el.onclick = () => scrollToSection("recommendations");
     });
-    byId("prevBtn").style.display = currentStep === 1 ? "none" : "inline-block";
-    byId("nextBtn").textContent = currentStep === 4 ? "Get Recommendations" : "Continue";
-    byId("progressFill").style.width = `${currentStep * 25}%`;
-    updateSteps();
-    if (currentStep === 4 && dir > 0) {
+
+    const prev = $("prevBtn"); if (prev) prev.onclick = () => changeStep(-1);
+    const next = $("nextBtn"); if (next) next.onclick = () => changeStep(1);
+    const back = $("backBtn"); if (back) back.onclick = closeBookDetail;
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => switchTab(btn.textContent.trim().toLowerCase());
+    });
+
+    document.querySelectorAll(".tag-option").forEach(el => {
+      el.addEventListener("click", () => {
+        if (el.dataset.group === "series") {
+          el.parentElement.querySelectorAll(".tag-option").forEach(x => x.classList.remove("selected"));
+          el.classList.add("selected");
+        } else {
+          el.classList.toggle("selected");
+        }
+        buildRecommendations();
+      });
+    });
+
+    ["favBooks", "favAuthors", "favSeries", "disliked", "romanceSlider", "pageSlider"].forEach(id => {
+      const el = $(id);
+      if (el) el.addEventListener("input", buildRecommendations);
+    });
+
+    const commentSubmit = $("commentSubmit");
+    if (commentSubmit) commentSubmit.onclick = submitComment;
+
+    const chatBubble = document.querySelector(".chat-bubble");
+    if (chatBubble) chatBubble.onclick = toggleChat;
+
+    const chatClose = document.querySelector(".chat-close");
+    if (chatClose) chatClose.onclick = toggleChat;
+
+    const chatInput = $("chatInput");
+    if (chatInput) chatInput.onkeydown = chatKeydown;
+
+    document.addEventListener("click", (e) => {
+      const star = e.target.closest(".cstar");
+      if (star) {
+        state.commentStars = Number(star.dataset.s || 0);
+        document.querySelectorAll(".cstar").forEach((s, idx) => {
+          s.style.color = idx < state.commentStars ? "var(--ember)" : "rgba(203,190,232,0.3)";
+        });
+      }
+    });
+  }
+
+  function safeInit() {
+    try {
+      buildHome();
+      updateStepUI();
       buildRecommendations();
-      showPage("recommendations");
-    }
-  }
-
-  function updateSteps() {
-    const dots = byId("stepIndicator");
-    if (!dots) return;
-    dots.innerHTML = [1,2,3,4].map(n => `<span class="step-dot ${n === currentStep ? "active" : n < currentStep ? "done" : ""}"></span>`).join("");
-  }
-
-  function toggleTag(el, group) {
-    if (!el) return;
-    el.classList.toggle("selected");
-    if (group === "single") {
-      el.parentElement.querySelectorAll(".tag-option").forEach(x => x.classList.remove("selected"));
-      el.classList.add("selected");
-    }
-  }
-
-  function readPrefs() {
-    return {
-      favBooks: byId("favBooks")?.value || "",
-      favAuthors: byId("favAuthors")?.value || "",
-      favSeries: byId("favSeries")?.value || "",
-      genres: [...document.querySelectorAll("#genreTags .selected")].map(x => x.dataset.val),
-      themes: [...document.querySelectorAll("#themeTags .selected")].map(x => x.dataset.val),
-      romance: Number(byId("romanceSlider")?.value || 60),
-      pageCount: Number(byId("pageSlider")?.value || 450),
-      mood: [...document.querySelectorAll("#step4 .selected")].map(x => x.dataset.val)[0] || "escapism",
-      disliked: byId("disliked")?.value || ""
-    };
-  }
-
-  function scoreBook(book, prefs) {
-    let score = 0;
-    const bGenres = book.genres || [];
-    const bThemes = book.themes || [];
-    if (bGenres.some(g => prefs.genres.includes(g))) score += 35;
-    if (bThemes.some(t => prefs.themes.includes(t))) score += 25;
-    if ((prefs.favAuthors || "").toLowerCase().includes(book.author.toLowerCase())) score += 12;
-    if ((prefs.favBooks || "").toLowerCase().includes(book.title.toLowerCase())) score += 12;
-    if (prefs.mood && (book.mood || []).includes(prefs.mood)) score += 15;
-    score += Math.max(0, 18 - Math.abs((book.pages || 400) - prefs.pageCount) / 40);
-    if (prefs.romance >= 50 && bGenres.some(g => ["Romantasy", "Romance", "Dark Romance"].includes(g))) score += 10;
-    if (prefs.romance < 50 && !bGenres.some(g => ["Romance", "Romantasy", "Dark Romance"].includes(g))) score += 6;
-    if (prefs.disliked && book.synopsis.toLowerCase().includes(prefs.disliked.toLowerCase())) score -= 12;
-    return score;
-  }
-
-  function buildReason(book, prefs) {
-    const parts = [];
-    if (book.genres.some(g => prefs.genres.includes(g))) parts.push(`matches your ${book.genres.find(g => prefs.genres.includes(g))} taste`);
-    if (book.themes.some(t => prefs.themes.includes(t))) parts.push(`leans into ${book.themes.find(t => prefs.themes.includes(t)).replace("-", " ")}`);
-    if ((book.mood || []).includes(prefs.mood)) parts.push(`fits your ${prefs.mood} mood`);
-    return parts.slice(0, 2).join(" and ") || "strong overall fit";
-  }
-
-  function buildRecommendations() {
-    const prefs = readPrefs();
-    state.prefs = prefs;
-    const recs = [...CATALOG]
-      .map(book => ({ ...book, score: scoreBook(book, prefs) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 40);
-
-    const grid = byId("recsGrid");
-    if (!grid) return;
-    grid.innerHTML = recs.map(book => `
-      <div class="rec-card" onclick="openBook(${book.id})">
-        <div class="rec-match">${Math.round(book.score)}% match</div>
-        <img class="rec-cover" src="${book.cover}" alt="${escapeHtml(book.title)}">
-        <div class="rec-info">
-          <div class="book-title-sm">${escapeHtml(book.title)}</div>
-          <div class="book-author-sm">${escapeHtml(book.author)}</div>
-          <div class="rec-why">${escapeHtml(buildReason(book, prefs))}</div>
-        </div>
-      </div>
-    `).join("");
-  }
-
-  function openBook(id) {
-    currentBook = CATALOG.find(b => b.id === id) || null;
-    currentTab = "playlist";
-    if (!currentBook) return;
-    renderDetail();
-    showBookDetail();
-  }
-
-  function showBookDetail() {
-    const el = byId("book-detail");
-    if (el) el.classList.add("active");
-  }
-
-  function closeBookDetail() {
-    byId("book-detail")?.classList.remove("active");
-  }
-
-  function switchTab(tab) {
-    currentTab = tab;
-    document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.toggle("active", btn.textContent.trim().toLowerCase() === tab));
-    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
-    const target = byId(`tab-${tab}`);
-    if (target) target.classList.add("active");
-  }
-
-  function renderDetail() {
-    if (!currentBook) return;
-    byId("detailCoverImg").src = currentBook.cover;
-    byId("detailCoverImg").alt = currentBook.title;
-    byId("detailTitle").textContent = currentBook.title;
-    byId("detailAuthor").textContent = currentBook.author;
-    byId("detailSynopsis").textContent = currentBook.synopsis;
-    byId("detailRating").textContent = currentBook.rating;
-    byId("detailPages").textContent = currentBook.pages;
-    byId("detailYear").textContent = `${currentBook.year}`;
-    byId("bookTags").innerHTML = [
-      currentBook.region,
-      currentBook.language,
-      ...currentBook.genres
-    ].map(t => `<span class="book-tag">${escapeHtml(t)}</span>`).join("");
-
-    byId("playlistContainer").innerHTML = `
-      <div class="playlist">
-        <div class="playlist-header" style="display:flex;gap:14px;align-items:center;">
-          <img src="${currentBook.playlist.image}" alt="${escapeHtml(currentBook.playlist.name)}" style="width:84px;height:84px;object-fit:cover;border-radius:10px;">
-          <div>
-            <div class="playlist-name">${escapeHtml(currentBook.playlist.name)}</div>
-            <div style="opacity:.7;margin-top:4px;">Spotify playlist inspired by the book</div>
-            <a href="${currentBook.playlist.url}" target="_blank" style="display:inline-block;margin-top:10px;color:var(--flame);">Open in Spotify</a>
-          </div>
-        </div>
-      </div>
-    `;
-
-    byId("fanartGrid").innerHTML = currentBook.fanart.map((src, i) => `
-      <div class="fanart-item" onclick="openLightbox('${src}')">
-        <img src="${src}" alt="Fanart ${i + 1}">
-        <div class="fanart-overlay"><div class="fanart-credit">Community fanart</div></div>
-      </div>
-    `).join("");
-
-    byId("commentList").innerHTML = currentBook.comments.map(c => `
-      <div class="comment">
-        <div class="comment-header">
-          <div class="comment-avatar">${escapeHtml(c.avatar)}</div>
-          <div>
-            <div class="comment-user">${escapeHtml(c.user)}</div>
-            <div class="comment-date">${escapeHtml(c.date)}</div>
-          </div>
-        </div>
-        <div class="comment-stars">${"★".repeat(c.stars)}${"☆".repeat(5 - c.stars)}</div>
-        <div class="comment-body">${escapeHtml(c.text)}</div>
-      </div>
-    `).join("");
-
-    if (!isPremium) {
-      byId("tab-fanart").insertAdjacentHTML("afterbegin", `
-        <div style="margin-bottom:20px;padding:18px;border:1px solid rgba(203,190,232,0.12);background:rgba(37,30,53,0.35);">
-          <div style="font-family:Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;color:var(--ember);">Premium</div>
-          <p style="margin:0 0 12px 0;">Unlock fanart, fan theories, weekly recommendation emails, and newsletters for $${PREMIUM_PRICE}/month.</p>
-          <button class="btn-primary" onclick="openPremium()">Go Premium</button>
-        </div>
-      `);
-    }
-  }
-
-  function openLightbox(src) {
-    byId("lightboxImg").src = src;
-    byId("lightbox").classList.add("open");
-  }
-
-  function closeLightbox() {
-    byId("lightbox").classList.remove("open");
-  }
-
-  function submitComment() {
-    const input = byId("commentInput");
-    if (!input || !input.value.trim() || !currentBook) return;
-    currentBook.comments.unshift({
-      user: "You",
-      avatar: "Y",
-      stars: selectedCommentStars || 5,
-      date: "Just now",
-      text: input.value.trim()
-    });
-    input.value = "";
-    selectedCommentStars = 0;
-    renderDetail();
-    toast("Reflection posted");
-  }
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, s => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[s]));
-  }
-
-  function initHome() {
-    const trending = byId("trendingGrid");
-    if (trending) {
-      trending.innerHTML = CATALOG.slice(0, 8).map(book => `
-        <div class="book-card" onclick="openBook(${book.id})">
-          <div class="book-cover">
-            <img class="book-cover-img" src="${book.cover}" alt="${escapeHtml(book.title)}">
-            <div class="book-cover-overlay"><div class="cover-view-btn">View Book</div></div>
-          </div>
-          <div class="book-info">
-            <div class="book-title-sm">${escapeHtml(book.title)}</div>
-            <div class="book-author-sm">${escapeHtml(book.author)}</div>
-            <div class="book-rating-sm"><span class="star-sm">★</span><span class="rating-val">${book.rating}</span></div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    const genres = ["Fantasy", "Romantasy", "Sci-Fi", "Mystery", "YA", "Historical Fiction", "Gothic", "Literary Fiction"];
-    const genreGrid = byId("genreGrid");
-    if (genreGrid) {
-      genreGrid.innerHTML = genres.map(g => `
-        <div class="genre-pill" onclick="scrollToSection('quiz')">
-          <div class="genre-name">${g}</div>
-        </div>
-      `).join("");
-    }
-
-    const marquee = byId("marqueeTrack");
-    if (marquee) {
-      marquee.innerHTML = CATALOG.map(b => `<div class="marquee-item">${escapeHtml(b.title)} by ${escapeHtml(b.author)}</div>`).join("");
+      initEvents();
+      if ($("loading")) setTimeout(() => $("loading")?.classList.add("hidden"), 300);
+      if ($("book-detail")) $("book-detail").classList.remove("active");
+    } catch (err) {
+      console.error(err);
+      toast("A script error was caught and the page stayed alive.");
     }
   }
 
   window.showPage = showPage;
   window.scrollToSection = scrollToSection;
-  window.toggleChat = toggleChat;
-  window.sendChat = sendChat;
-  window.chatKeydown = chatKeydown;
   window.changeStep = changeStep;
   window.switchTab = switchTab;
   window.openBook = openBook;
   window.closeBookDetail = closeBookDetail;
+  window.openPremium = openPremium;
+  window.openLightbox = openLightbox;
   window.closeLightbox = closeLightbox;
   window.submitComment = submitComment;
-  window.openLightbox = openLightbox;
-  window.openPremium = openPremium;
+  window.toggleChat = toggleChat;
+  window.sendChat = sendChat;
+  window.chatKeydown = chatKeydown;
   window.buildRecommendations = buildRecommendations;
 
-  document.addEventListener("click", (e) => {
-    const tag = e.target.closest(".tag-option");
-    if (tag) {
-      const parentId = tag.parentElement.id;
-      const single = tag.dataset.group === "series";
-      if (single) {
-        tag.parentElement.querySelectorAll(".tag-option").forEach(x => x.classList.remove("selected"));
-        tag.classList.add("selected");
-      } else {
-        tag.classList.toggle("selected");
-      }
-    }
-    const cstar = e.target.closest(".cstar");
-    if (cstar) {
-      selectedCommentStars = Number(cstar.dataset.s);
-      document.querySelectorAll(".cstar").forEach((s, idx) => s.style.color = idx < selectedCommentStars ? "var(--ember)" : "rgba(203,190,232,0.3)");
-    }
-    const star = e.target.closest(".star-btn");
-    if (star) {
-      selectedStars = Number(star.dataset.star);
-      document.querySelectorAll(".star-btn").forEach((s, idx) => s.classList.toggle("active", idx < selectedStars));
-    }
-  });
-
-  document.addEventListener("DOMContentLoaded", () => {
-    initHome();
-    updateSteps();
-    buildRecommendations();
-
-    byId("prevBtn")?.addEventListener("click", () => changeStep(-1));
-    byId("nextBtn")?.addEventListener("click", () => changeStep(1));
-    byId("backBtn")?.addEventListener("click", closeBookDetail);
-    byId("commentSubmit")?.addEventListener("click", submitComment);
-
-    ["favBooks", "favAuthors", "favSeries", "disliked", "romanceSlider", "pageSlider"].forEach(id => {
-      const el = byId(id);
-      if (el) el.addEventListener("input", buildRecommendations);
-    });
-
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.textContent.trim().toLowerCase()));
-    });
-  });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", safeInit);
+  } else {
+    safeInit();
+  }
 })();
 </script>
